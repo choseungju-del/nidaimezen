@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>二代目膳 月次PL帳場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@800;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ai:#131009;
+    --ai-deep:#0A0805;
+    --bg:#161209;
+    --kinari:#EDE3C8;
+    --paper:#231D12;
+    --shoyu:#EDE3C8;
+    --shoyu-soft:#A2957A;
+    --tamago:#C9A24E;
+    --tamago-deep:#8C6F2E;
+    --togarashi:#B4402A;
+    --keihi:#3F5670;
+    --sudachi:#F0D48A;
+    --line:#3B3320;
+    --danger:#B4402A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    color:var(--shoyu);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app-shell{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    box-shadow:0 0 30px rgba(0,0,0,0.15);
+  }
+  /* ---------- Header ---------- */
+  .app-header{
+    background:var(--ai);
+    color:var(--kinari);
+    padding:.9rem 1rem .7rem;
+    position:sticky; top:0; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid rgba(201,162,78,.25);
+  }
+  .shop-name{
+    font-family:'Shippori Mincho', serif;
+    font-weight:900;
+    font-size:1.35rem;
+    letter-spacing:.04em;
+    line-height:1.1;
+    color:var(--tamago);
+    text-shadow:0 0 16px rgba(201,162,78,.35);
+  }
+  .shop-sub{
+    font-size:.65rem;
+    opacity:.75;
+    letter-spacing:.2em;
+    margin-top:.15rem;
+    color:var(--shoyu-soft);
+  }
+  .gear-btn{
+    background:rgba(201,162,78,.08);
+    border:1px solid rgba(201,162,78,.3);
+    color:var(--tamago);
+    border-radius:50%;
+    width:34px; height:34px;
+    font-size:1rem;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .month-switcher{
+    background:var(--ai-deep);
+    color:var(--kinari);
+    display:flex; align-items:center; justify-content:center; gap:1rem;
+    padding:.45rem 1rem;
+    position:sticky; top:64px; z-index:9;
+    border-bottom:1px solid rgba(201,162,78,.12);
+  }
+  .month-btn{
+    background:none; border:none; color:var(--tamago);
+    font-size:1.15rem; padding:.1rem .6rem; cursor:pointer; opacity:.8;
+  }
+  .month-btn:active{opacity:.5;}
+  .month-label{
+    font-family:'Roboto Mono', monospace;
+    font-weight:700; font-size:.95rem; letter-spacing:.04em;
+    min-width:7em; text-align:center;
+  }
+  /* ---------- Tabs / content ---------- */
+  .tab-content{
+    flex:1;
+    padding:1rem 1rem 6rem;
+    overflow-y:auto;
+  }
+  .hidden{display:none !important;}
+  .bottom-nav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px;
+    background:var(--ai);
+    display:flex;
+    box-shadow:0 -4px 12px rgba(0,0,0,.2);
+    border-top:1px solid rgba(201,162,78,.2);
+    z-index:20;
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:.15rem;
+    padding:.6rem 0 .5rem; background:none; border:none;
+    color:rgba(241,235,216,.55); font-size:.65rem; letter-spacing:.05em;
+    font-family:'Zen Kaku Gothic New', sans-serif; cursor:pointer;
+  }
+  .nav-btn .ic{font-size:1.2rem;}
+  .nav-btn.active{color:var(--tamago);}
+
+  h2.section-title{
+    font-family:'Shippori Mincho', serif;
+    font-size:1.05rem; font-weight:800; margin:1.3rem 0 .6rem;
+    color:var(--shoyu);
+    display:flex; align-items:center; gap:.4rem;
+  }
+  h2.section-title:first-child{margin-top:0;}
+  .section-title::before{content:"";width:4px;height:1rem;background:var(--tamago);display:inline-block;border-radius:2px;}
+
+  /* ---------- Segmented group control ---------- */
+  .seg{
+    display:flex; background:var(--paper); border-radius:12px; padding:4px;
+    border:1px solid var(--line); gap:4px;
+  }
+  .seg-btn{
+    flex:1; border:none; background:none; padding:.6rem 0; border-radius:9px;
+    font-size:.85rem; font-weight:700; color:var(--shoyu-soft); cursor:pointer;
+    font-family:'Zen Kaku Gothic New', sans-serif;
+  }
+  .seg-btn.active.rev{background:var(--tamago); color:#3B2A1E;}
+  .seg-btn.active.cogs{background:var(--togarashi); color:#fff;}
+  .seg-btn.active.exp{background:var(--keihi); color:#fff;}
+
+  /* ---------- Chip grid ---------- */
+  .chip-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.7rem;
+  }
+  .chip{
+    border:1.5px solid var(--line); background:var(--paper); border-radius:10px;
+    padding:.6rem .5rem; display:flex; align-items:center; gap:.4rem;
+    font-size:.78rem; cursor:pointer; text-align:left; font-weight:500;
+    color:var(--shoyu);
+  }
+  .chip .ic{font-size:1rem;}
+  .chip.active.rev{background:var(--tamago); border-color:var(--tamago); color:#3B2A1E; font-weight:700;}
+  .chip.active.cogs{background:var(--togarashi); border-color:var(--togarashi); color:#fff; font-weight:700;}
+  .chip.active.exp{background:var(--keihi); border-color:var(--keihi); color:#fff; font-weight:700;}
+
+  /* ---------- Form fields ---------- */
+  .field{margin-top:1rem;}
+  .field label{
+    display:block; font-size:.72rem; color:var(--shoyu-soft); margin-bottom:.3rem;
+    letter-spacing:.05em; font-weight:700;
+  }
+  .amount-wrap{
+    display:flex; align-items:center; background:var(--paper); border:1.5px solid var(--line);
+    border-radius:10px; padding:.4rem .8rem;
+  }
+  .amount-wrap .yen{font-family:'Roboto Mono',monospace; font-weight:700; font-size:1.2rem; color:var(--shoyu-soft); margin-right:.4rem;}
+  .amount-wrap input{
+    border:none; outline:none; background:none; font-family:'Roboto Mono',monospace;
+    font-size:1.3rem; font-weight:700; width:100%; color:var(--shoyu); text-align:right;
+  }
+  input[type=date], input[type=text].memo-input{
+    width:100%; border:1.5px solid var(--line); border-radius:10px; background:var(--paper);
+    padding:.6rem .7rem; font-size:.9rem; font-family:'Zen Kaku Gothic New',sans-serif; color:var(--shoyu);
+  }
+  .save-btn{
+    width:100%; border:none; border-radius:12px; padding:.9rem 0; margin-top:1.3rem;
+    font-size:1rem; font-weight:900; color:#fff; cursor:pointer;
+    font-family:'Zen Kaku Gothic New',sans-serif; letter-spacing:.05em;
+    box-shadow:0 4px 10px rgba(0,0,0,.15);
+  }
+  .save-btn.rev{background:var(--tamago); color:#3B2A1E;}
+  .save-btn.cogs{background:var(--togarashi);}
+  .save-btn.exp{background:var(--keihi);}
+
+  /* ---------- Ticket summary card ---------- */
+  .ticket{
+    position:relative; background:var(--paper); border-radius:6px;
+    margin:1rem 4px 1.6rem; padding:1.1rem 1.1rem 1.2rem;
+    border:1px solid var(--tamago-deep);
+    box-shadow:0 0 0 1px rgba(201,162,78,.15), 0 0 22px rgba(201,162,78,.08) inset, 0 10px 24px rgba(0,0,0,.45);
+  }
+  .ticket::before, .ticket::after{
+    content:""; position:absolute; left:6px; right:6px; height:10px;
+    background-image:radial-gradient(circle at 10px 5px, var(--bg) 5.5px, transparent 6px);
+    background-size:20px 10px; background-repeat:repeat-x;
+  }
+  .ticket::before{top:-6px;}
+  .ticket::after{bottom:-6px; transform:rotate(180deg);}
+  .ticket-hole{
+    position:absolute; top:50%; transform:translateY(-50%); width:16px; height:16px;
+    background:var(--bg); border-radius:50%; box-shadow:0 0 0 1px rgba(201,162,78,.15);
+  }
+  .ticket-hole.l{left:-8px;}
+  .ticket-hole.r{right:-8px;}
+  .ticket-head{
+    font-family:'Shippori Mincho',serif; font-weight:800; font-size:.85rem;
+    color:var(--tamago); text-align:center; letter-spacing:.15em; margin-bottom:.6rem;
+  }
+  .ticket-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:.35rem 0; font-size:.85rem;
+  }
+  .ticket-row .num{font-family:'Roboto Mono',monospace; font-weight:700;}
+  .ticket-row.sub .num{color:var(--togarashi);}
+  .ticket-row.highlight{font-weight:700; font-size:.92rem;}
+  .ticket-divider{border-top:2px dashed var(--line); margin:.3rem 0;}
+  .ticket-row.profit{margin-top:.2rem;}
+  .ticket-row.profit .label{font-family:'Shippori Mincho',serif; font-weight:800; font-size:.95rem;}
+  .ticket-row.profit .num{font-size:1.35rem; color:var(--sudachi); text-shadow:0 0 14px rgba(240,212,138,.45);}
+  .ticket-row.profit .num.neg{color:var(--togarashi); text-shadow:none;}
+  .ticket-row.fl{font-size:.78rem; color:var(--shoyu-soft); padding-top:0;}
+  .ticket-row.fl .num{color:var(--shoyu-soft);}
+
+  /* ---------- List rows ---------- */
+  .day-group-label{
+    font-family:'Roboto Mono',monospace; font-size:.75rem; color:var(--shoyu-soft);
+    margin:1rem 0 .3rem; font-weight:700;
+  }
+  .tx-row{
+    display:flex; align-items:center; gap:.6rem; background:var(--paper);
+    border:1px solid var(--line); border-radius:10px; padding:.65rem .8rem; margin-bottom:.5rem;
+    cursor:pointer;
+  }
+  .tx-row .ic{font-size:1.15rem;}
+  .tx-row .info{flex:1; min-width:0;}
+  .tx-row .cat{font-size:.82rem; font-weight:700;}
+  .tx-row .memo{font-size:.7rem; color:var(--shoyu-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tx-row .amt{font-family:'Roboto Mono',monospace; font-weight:700; font-size:.9rem;}
+  .tx-row .amt.rev{color:var(--sudachi);}
+  .tx-row .amt.cost{color:var(--togarashi);}
+  .empty-state{
+    text-align:center; color:var(--shoyu-soft); font-size:.85rem; padding:2.5rem 1rem;
+    border:1.5px dashed var(--line); border-radius:12px; margin-top:1rem; line-height:1.7;
+  }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; margin-top:.6rem;}
+  .kpi-card{
+    background:var(--paper); border:1px solid var(--line); border-radius:10px;
+    padding:.6rem .4rem; text-align:center;
+  }
+  .kpi-card .kpi-label{font-size:.62rem; color:var(--shoyu-soft); font-weight:700; letter-spacing:.02em;}
+  .kpi-card .kpi-val{font-family:'Roboto Mono',monospace; font-weight:700; font-size:1.05rem; margin:.25rem 0;}
+  .kpi-card .kpi-badge{
+    display:inline-block; font-size:.6rem; font-weight:700; padding:.1rem .4rem; border-radius:99px;
+  }
+  .kpi-badge.good{background:rgba(240,212,138,.16); color:var(--sudachi);}
+  .kpi-badge.bad{background:rgba(180,64,42,.15); color:var(--togarashi);}
+
+  .chart-card{
+    background:var(--paper); border:1px solid var(--line); border-radius:12px;
+    padding:.8rem .6rem .5rem; margin-top:.8rem;
+  }
+  .chart-card canvas{max-width:100%;}
+  .breakdown-list{margin-top:.6rem;}
+  .bd-row{display:flex; align-items:center; gap:.5rem; font-size:.78rem; padding:.3rem 0;}
+  .bd-dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
+  .bd-row .bd-label{flex:1;}
+  .bd-row .bd-amt{font-family:'Roboto Mono',monospace; font-weight:700;}
+  .bd-row .bd-pct{color:var(--shoyu-soft); font-size:.7rem; width:3.2em; text-align:right;}
+
+  /* ---------- Modal / overlay ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(30,20,10,.45); z-index:50;
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .modal-sheet{
+    background:var(--bg); width:100%; max-width:480px; border-radius:18px 18px 0 0;
+    padding:1.1rem 1.1rem 1.6rem; max-height:88vh; overflow-y:auto;
+  }
+  .modal-title{
+    font-family:'Shippori Mincho',serif; font-weight:800; font-size:1.05rem;
+    text-align:center; margin-bottom:.8rem; position:relative;
+  }
+  .modal-close{
+    position:absolute; right:0; top:-.1rem; background:none; border:none; font-size:1.2rem;
+    color:var(--shoyu-soft); cursor:pointer;
+  }
+  .delete-btn{
+    width:100%; background:none; border:1.5px solid var(--togarashi); color:var(--togarashi);
+    border-radius:12px; padding:.7rem 0; margin-top:.7rem; font-weight:700; cursor:pointer;
+    font-family:'Zen Kaku Gothic New',sans-serif;
+  }
+  .settings-row{display:flex; align-items:center; justify-content:space-between; margin-top:.9rem;}
+  .settings-row label{font-size:.85rem; font-weight:700;}
+  .settings-row input{
+    width:5rem; text-align:right; border:1.5px solid var(--line); border-radius:8px; padding:.4rem .5rem;
+    font-family:'Roboto Mono',monospace; font-weight:700; background:var(--paper);
+  }
+  .settings-note{font-size:.68rem; color:var(--shoyu-soft); line-height:1.6; margin-top:1.1rem; border-top:1px dashed var(--line); padding-top:.8rem;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:5.5rem; transform:translateX(-50%) translateY(20px);
+    background:var(--ai-deep); color:var(--kinari); padding:.65rem 1.2rem; border-radius:99px;
+    border:1px solid rgba(201,162,78,.35);
+    font-size:.82rem; font-weight:700; opacity:0; transition:opacity .25s, transform .25s;
+    z-index:60; pointer-events:none; box-shadow:0 6px 16px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="app-header">
+    <div>
+      <div class="shop-name">二代目膳</div>
+      <div class="shop-sub">月次PL帳場</div>
+    </div>
+    <button class="gear-btn" id="settingsBtn">⚙</button>
+  </div>
+
+  <div class="month-switcher">
+    <button class="month-btn" id="prevMonth">◀</button>
+    <span class="month-label" id="monthLabel">2026年7月</span>
+    <button class="month-btn" id="nextMonth">▶</button>
+  </div>
+
+  <div class="tab-content" id="tab-input">
+    <h2 class="section-title">記帳する</h2>
+    <div class="seg" id="groupSeg">
+      <button class="seg-btn active rev" data-group="revenue">売上</button>
+      <button class="seg-btn cogs" data-group="cogs">原価</button>
+      <button class="seg-btn exp" data-group="expense">経費</button>
+    </div>
+    <div class="chip-grid" id="categoryGrid"></div>
+
+    <div class="field">
+      <label>日付</label>
+      <input type="date" id="dateInput">
+    </div>
+    <div class="field">
+      <label>金額</label>
+      <div class="amount-wrap"><span class="yen">¥</span><input type="text" inputmode="numeric" id="amountInput" placeholder="0"></div>
+    </div>
+    <div class="field">
+      <label>メモ（任意）</label>
+      <input type="text" class="memo-input" id="memoInput" placeholder="例）土曜イベント特需 など">
+    </div>
+    <button class="save-btn rev" id="saveBtn">記帳する</button>
+  </div>
+
+  <div class="tab-content hidden" id="tab-list">
+    <div id="listTicketWrap"></div>
+    <h2 class="section-title">この月の記録</h2>
+    <div id="txListWrap"></div>
+  </div>
+
+  <div class="tab-content hidden" id="tab-analysis">
+    <h2 class="section-title">今月の健康診断</h2>
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <h2 class="section-title">月次推移（売上・粗利・営業利益）</h2>
+    <div class="chart-card"><canvas id="trendChart" height="200"></canvas></div>
+
+    <h2 class="section-title">原価率・FL比率の推移</h2>
+    <div class="chart-card"><canvas id="ratioChart" height="200"></canvas></div>
+
+    <h2 class="section-title">今月の費用構成</h2>
+    <div class="chart-card">
+      <canvas id="breakdownChart" height="220"></canvas>
+      <div class="breakdown-list" id="breakdownList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" data-tab="input"><span class="ic">📝</span>入力</button>
+    <button class="nav-btn" data-tab="list"><span class="ic">📋</span>一覧</button>
+    <button class="nav-btn" data-tab="analysis"><span class="ic">📊</span>分析</button>
+  </div>
+
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ================= Master data ================= */
+const CATEGORIES = {
+  revenue:[
+    {key:'store_ramen', label:'店頭販売（ラーメン）', icon:'🍜'},
+    {key:'store_side', label:'店頭販売（サイドメニュー、ドリンク）', icon:'🥟'},
+    {key:'store_other', label:'店頭販売（その他）', icon:'✨'},
+    {key:'delivery', label:'デリバリー', icon:'🛵'},
+  ],
+  cogs:[
+    {key:'noodle_soup', label:'麺・スープ原価', icon:'🍥'},
+    {key:'ingredient', label:'具材原価（チャーシュー等）', icon:'🥩'},
+    {key:'topping_cost', label:'トッピング原価', icon:'🥚'},
+    {key:'packaging', label:'包材費', icon:'📦'},
+    {key:'other_cogs', label:'その他原価', icon:'🧂'},
+  ],
+  expense:[
+    {key:'labor', label:'人件費', icon:'🧑‍🍳'},
+    {key:'rent', label:'家賃', icon:'🏠'},
+    {key:'utility', label:'水道光熱費', icon:'💡'},
+    {key:'comm', label:'通信費', icon:'📱'},
+    {key:'ad', label:'広告宣伝費', icon:'📣'},
+    {key:'supplies', label:'消耗品費', icon:'🧻'},
+    {key:'repair', label:'修繕・リース', icon:'🔧'},
+    {key:'fee', label:'支払手数料', icon:'💳'},
+    {key:'other_exp', label:'その他経費', icon:'📄'},
+  ]
+};
+const GROUP_LABEL = {revenue:'売上', cogs:'原価', expense:'経費'};
+const GROUP_CSS = {revenue:'rev', cogs:'cogs', expense:'exp'};
+const GROUP_COLOR = {revenue:'#C9A24E', cogs:'#B4402A', expense:'#3F5670'};
+const BD_PALETTE = ['#B4402A','#3F5670','#C9A24E','#8C6F2E','#D9924A','#54708C','#A66A3D','#7A8FA8','#8A5A2E','#5C4A2E'];
+
+let state = {
+  transactions: [],
+  settings: {costTarget:30, flTarget:60},
+  selectedMonth: '',
+  activeTab: 'input',
+  inputGroup: 'revenue',
+  inputCategory: CATEGORIES.revenue[0].key,
+};
+let charts = {trend:null, ratio:null, breakdown:null};
+
+/* ================= Helpers ================= */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function monthKey(dateStr){ return dateStr.slice(0,7); }
+function monthLabelOf(m){
+  const [y,mm] = m.split('-').map(Number);
+  return y+'年'+mm+'月';
+}
+function shiftMonth(m, delta){
+  const [y,mm] = m.split('-').map(Number);
+  const d = new Date(y, mm-1+delta, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function yen(n){
+  const r = Math.round(n||0);
+  const abs = Math.abs(r).toLocaleString('ja-JP');
+  return (r<0?'▲':'')+'¥'+abs;
+}
+function pct(n){ return (isFinite(n)?n.toFixed(1):'0.0')+'%'; }
+function uid(){ return 'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,8); }
+function catInfo(group, key){
+  return (CATEGORIES[group]||[]).find(c=>c.key===key) || {label:key, icon:'📄'};
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+/* ================= Storage ================= */
+const LS_PREFIX = 'nidaimezen_';
+async function storageGet(key){
+  if(typeof window.storage!=='undefined' && window.storage){
+    try{ const r = await window.storage.get(key, false); return r ? r.value : null; }
+    catch(e){ return null; }
+  }
+  try{ return localStorage.getItem(LS_PREFIX+key); }catch(e){ return null; }
+}
+async function storageSet(key, value){
+  if(typeof window.storage!=='undefined' && window.storage){
+    try{ await window.storage.set(key, value, false); return true; }
+    catch(e){ return false; }
+  }
+  try{ localStorage.setItem(LS_PREFIX+key, value); return true; }catch(e){ return false; }
+}
+async function loadData(){
+  try{
+    const v = await storageGet('transactions');
+    state.transactions = v ? JSON.parse(v) : [];
+  }catch(e){ state.transactions = []; }
+  try{
+    const v = await storageGet('settings');
+    state.settings = v ? JSON.parse(v) : {costTarget:30, flTarget:60};
+  }catch(e){ state.settings = {costTarget:30, flTarget:60}; }
+}
+async function persistTransactions(){
+  const ok = await storageSet('transactions', JSON.stringify(state.transactions));
+  if(!ok) showToast('保存に失敗しました。もう一度お試しください');
+}
+async function persistSettings(){
+  const ok = await storageSet('settings', JSON.stringify(state.settings));
+  if(!ok) showToast('設定の保存に失敗しました');
+}
+
+/* ================= PL calculation ================= */
+function txForMonth(m){
+  return state.transactions.filter(t=>monthKey(t.date)===m);
+}
+function computePL(txList){
+  const sum = (group)=> txList.filter(t=>t.group===group).reduce((a,t)=>a+Number(t.amount||0),0);
+  const revenue = sum('revenue');
+  const cogsTotal = sum('cogs');
+  const expenseTotal = sum('expense');
+  const labor = txList.filter(t=>t.group==='expense' && t.category==='labor')
+    .reduce((a,t)=>a+Number(t.amount||0),0);
+  const grossProfit = revenue - cogsTotal;
+  const costRatio = revenue>0 ? (cogsTotal/revenue*100) : 0;
+  const opProfit = grossProfit - expenseTotal;
+  const opMargin = revenue>0 ? (opProfit/revenue*100) : 0;
+  const flRatio = revenue>0 ? ((cogsTotal+labor)/revenue*100) : 0;
+  return {revenue, cogsTotal, expenseTotal, labor, grossProfit, costRatio, opProfit, opMargin, flRatio};
+}
+function allMonthsWithData(){
+  const set = new Set(state.transactions.map(t=>monthKey(t.date)));
+  set.add(state.selectedMonth);
+  return Array.from(set).sort();
+}
+function trailingMonths(upToMonth, count){
+  // returns `count` consecutive months ending at upToMonth
+  const arr = [];
+  let m = upToMonth;
+  for(let i=0;i<count;i++){ arr.unshift(m); m = shiftMonth(m,-1); }
+  return arr;
+}
+
+/* ================= Rendering: month switcher ================= */
+function renderMonthSwitcher(){
+  document.getElementById('monthLabel').textContent = monthLabelOf(state.selectedMonth);
+}
+
+/* ================= Rendering: input tab ================= */
+function renderCategoryGrid(){
+  const grid = document.getElementById('categoryGrid');
+  const css = GROUP_CSS[state.inputGroup];
+  grid.innerHTML = CATEGORIES[state.inputGroup].map(c=>`
+    <button class="chip ${css} ${c.key===state.inputCategory?'active':''}" data-cat="${c.key}">
+      <span class="ic">${c.icon}</span><span>${c.label}</span>
+    </button>
+  `).join('');
+  grid.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.inputCategory = btn.dataset.cat;
+      renderCategoryGrid();
+    });
+  });
+}
+function setInputGroup(group){
+  state.inputGroup = group;
+  state.inputCategory = CATEGORIES[group][0].key;
+  document.querySelectorAll('#groupSeg .seg-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.group===group);
+  });
+  renderCategoryGrid();
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.className = 'save-btn '+GROUP_CSS[group];
+}
+function initInputTab(){
+  document.getElementById('dateInput').value = todayStr();
+  document.querySelectorAll('#groupSeg .seg-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>setInputGroup(btn.dataset.group));
+  });
+  const amountInput = document.getElementById('amountInput');
+  amountInput.addEventListener('input', ()=>{
+    const digits = amountInput.value.replace(/[^0-9]/g,'');
+    amountInput.value = digits ? Number(digits).toLocaleString('ja-JP') : '';
+  });
+  renderCategoryGrid();
+  document.getElementById('saveBtn').addEventListener('click', onSaveNewTransaction);
+}
+async function onSaveNewTransaction(){
+  const dateVal = document.getElementById('dateInput').value || todayStr();
+  const amountRaw = document.getElementById('amountInput').value.replace(/[^0-9]/g,'');
+  const amount = Number(amountRaw||0);
+  const memo = document.getElementById('memoInput').value.trim();
+  if(!amount){ showToast('金額を入力してください'); return; }
+  state.transactions.push({
+    id: uid(), date: dateVal, group: state.inputGroup, category: state.inputCategory,
+    amount, memo
+  });
+  await persistTransactions();
+  showToast('記帳しました 🍜');
+  document.getElementById('amountInput').value = '';
+  document.getElementById('memoInput').value = '';
+  if(monthKey(dateVal)===state.selectedMonth){
+    if(state.activeTab==='list') renderListTab();
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  }
+}
+
+/* ================= Rendering: ticket ================= */
+function ticketHTML(pl, withHoles){
+  const opNeg = pl.opProfit<0 ? 'neg' : '';
+  return `
+    <div class="ticket">
+      ${withHoles?'<div class="ticket-hole l"></div><div class="ticket-hole r"></div>':''}
+      <div class="ticket-head">月次 損 益 計 算 票</div>
+      <div class="ticket-row"><span class="label">売上高</span><span class="num">${yen(pl.revenue)}</span></div>
+      <div class="ticket-row sub"><span class="label">原価</span><span class="num">${yen(-pl.cogsTotal)}</span></div>
+      <div class="ticket-divider"></div>
+      <div class="ticket-row highlight"><span class="label">粗利益（原価率 ${pct(pl.costRatio)}）</span><span class="num">${yen(pl.grossProfit)}</span></div>
+      <div class="ticket-row sub"><span class="label">経費</span><span class="num">${yen(-pl.expenseTotal)}</span></div>
+      <div class="ticket-divider"></div>
+      <div class="ticket-row profit"><span class="label">営業利益（利益率 ${pct(pl.opMargin)}）</span><span class="num ${opNeg}">${yen(pl.opProfit)}</span></div>
+      <div class="ticket-row fl"><span class="label">FL比率（原価＋人件費／売上）</span><span class="num">${pct(pl.flRatio)}</span></div>
+    </div>
+  `;
+}
+
+/* ================= Rendering: list tab ================= */
+function renderListTab(){
+  const monthTx = txForMonth(state.selectedMonth);
+  const pl = computePL(monthTx);
+  document.getElementById('listTicketWrap').innerHTML = ticketHTML(pl, true);
+
+  const wrap = document.getElementById('txListWrap');
+  if(monthTx.length===0){
+    wrap.innerHTML = `<div class="empty-state">この月の記録はまだありません。<br>「入力」タブから記帳しましょう。</div>`;
+    return;
+  }
+  const byDate = {};
+  monthTx.forEach(t=>{ (byDate[t.date]=byDate[t.date]||[]).push(t); });
+  const dates = Object.keys(byDate).sort().reverse();
+  let html = '';
+  dates.forEach(d=>{
+    const [y,m,day] = d.split('-');
+    html += `<div class="day-group-label">${m}月${day}日</div>`;
+    byDate[d].sort((a,b)=>b.amount-a.amount).forEach(t=>{
+      const ci = catInfo(t.group, t.category);
+      const isRev = t.group==='revenue';
+      html += `
+        <div class="tx-row" data-id="${t.id}">
+          <span class="ic">${ci.icon}</span>
+          <div class="info">
+            <div class="cat">${ci.label}</div>
+            ${t.memo?`<div class="memo">${escapeHtml(t.memo)}</div>`:''}
+          </div>
+          <div class="amt ${isRev?'rev':'cost'}">${isRev?'':'▲'}${yen(t.amount).replace('▲','')}</div>
+        </div>
+      `;
+    });
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.tx-row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      const tx = state.transactions.find(t=>t.id===row.dataset.id);
+      if(tx) openEditModal(tx);
+    });
+  });
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ================= Edit modal ================= */
+function openEditModal(tx){
+  const root = document.getElementById('modalRoot');
+  const css = GROUP_CSS[tx.group];
+  root.innerHTML = `
+    <div class="overlay" id="editOverlay">
+      <div class="modal-sheet">
+        <div class="modal-title">記録を編集
+          <button class="modal-close" id="editClose">✕</button>
+        </div>
+        <div class="seg" id="m_groupSeg">
+          <button class="seg-btn ${tx.group==='revenue'?'active rev':''}" data-group="revenue">売上</button>
+          <button class="seg-btn ${tx.group==='cogs'?'active cogs':''}" data-group="cogs">原価</button>
+          <button class="seg-btn ${tx.group==='expense'?'active exp':''}" data-group="expense">経費</button>
+        </div>
+        <div class="chip-grid" id="m_categoryGrid"></div>
+        <div class="field"><label>日付</label><input type="date" id="m_date" value="${tx.date}"></div>
+        <div class="field"><label>金額</label>
+          <div class="amount-wrap"><span class="yen">¥</span><input type="text" inputmode="numeric" id="m_amount" value="${Number(tx.amount).toLocaleString('ja-JP')}"></div>
+        </div>
+        <div class="field"><label>メモ（任意）</label><input type="text" class="memo-input" id="m_memo" value="${escapeHtml(tx.memo||'')}"></div>
+        <button class="save-btn ${css}" id="m_save">更新する</button>
+        <button class="delete-btn" id="m_delete">この記録を削除する</button>
+      </div>
+    </div>
+  `;
+  let mGroup = tx.group, mCategory = tx.category;
+
+  function renderMGrid(){
+    const g = document.getElementById('m_categoryGrid');
+    const c = GROUP_CSS[mGroup];
+    g.innerHTML = CATEGORIES[mGroup].map(ct=>`
+      <button class="chip ${c} ${ct.key===mCategory?'active':''}" data-cat="${ct.key}">
+        <span class="ic">${ct.icon}</span><span>${ct.label}</span>
+      </button>
+    `).join('');
+    g.querySelectorAll('.chip').forEach(btn=>{
+      btn.addEventListener('click', ()=>{ mCategory = btn.dataset.cat; renderMGrid(); });
+    });
+  }
+  renderMGrid();
+
+  document.getElementById('m_groupSeg').querySelectorAll('.seg-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      mGroup = btn.dataset.group;
+      mCategory = CATEGORIES[mGroup][0].key;
+      document.getElementById('m_groupSeg').querySelectorAll('.seg-btn').forEach(b=>{
+        b.classList.remove('active','rev','cogs','exp');
+        if(b.dataset.group===mGroup) b.classList.add('active', GROUP_CSS[mGroup]);
+      });
+      document.getElementById('m_save').className = 'save-btn '+GROUP_CSS[mGroup];
+      renderMGrid();
+    });
+  });
+
+  document.getElementById('m_amount').addEventListener('input', (e)=>{
+    const digits = e.target.value.replace(/[^0-9]/g,'');
+    e.target.value = digits ? Number(digits).toLocaleString('ja-JP') : '';
+  });
+
+  document.getElementById('editClose').addEventListener('click', closeModal);
+  document.getElementById('editOverlay').addEventListener('click', (e)=>{ if(e.target.id==='editOverlay') closeModal(); });
+
+  document.getElementById('m_save').addEventListener('click', async ()=>{
+    const amount = Number(document.getElementById('m_amount').value.replace(/[^0-9]/g,'')||0);
+    if(!amount){ showToast('金額を入力してください'); return; }
+    tx.group = mGroup;
+    tx.category = mCategory;
+    tx.date = document.getElementById('m_date').value || tx.date;
+    tx.amount = amount;
+    tx.memo = document.getElementById('m_memo').value.trim();
+    await persistTransactions();
+    closeModal();
+    showToast('更新しました');
+    renderListTab();
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  });
+
+  document.getElementById('m_delete').addEventListener('click', async ()=>{
+    if(!confirm('この記録を削除します。よろしいですか？')) return;
+    state.transactions = state.transactions.filter(t=>t.id!==tx.id);
+    await persistTransactions();
+    closeModal();
+    showToast('削除しました');
+    renderListTab();
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  });
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+/* ================= Settings modal ================= */
+function openSettingsModal(){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="overlay" id="setOverlay">
+      <div class="modal-sheet">
+        <div class="modal-title">目標設定
+          <button class="modal-close" id="setClose">✕</button>
+        </div>
+        <div class="settings-row">
+          <label>原価率の目標（%）</label>
+          <input type="text" inputmode="decimal" id="set_cost" value="${state.settings.costTarget}">
+        </div>
+        <div class="settings-row">
+          <label>FL比率の目標（%）</label>
+          <input type="text" inputmode="decimal" id="set_fl" value="${state.settings.flTarget}">
+        </div>
+        <button class="save-btn rev" id="set_save" style="margin-top:1.2rem;">保存する</button>
+        <div class="settings-note">
+          入力したデータはこの画面（この端末・このアプリ）にのみ保存され、他の端末とは共有されません。原価率・FL比率はラーメン店の一般的な目安として原価30%前後・FL比率60%前後がよく使われますが、業態や立地に応じて調整してください。
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('setClose').addEventListener('click', closeModal);
+  document.getElementById('setOverlay').addEventListener('click', (e)=>{ if(e.target.id==='setOverlay') closeModal(); });
+  document.getElementById('set_save').addEventListener('click', async ()=>{
+    const cost = parseFloat(document.getElementById('set_cost').value) || 30;
+    const fl = parseFloat(document.getElementById('set_fl').value) || 60;
+    state.settings.costTarget = cost;
+    state.settings.flTarget = fl;
+    await persistSettings();
+    closeModal();
+    showToast('目標を保存しました');
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  });
+}
+
+/* ================= Analysis tab ================= */
+function renderAnalysisTab(){
+  const monthTx = txForMonth(state.selectedMonth);
+  const pl = computePL(monthTx);
+
+  // KPI cards
+  const costGood = pl.costRatio<=state.settings.costTarget;
+  const flGood = pl.flRatio<=state.settings.flTarget;
+  const opGood = pl.opMargin>=10;
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">原価率</div>
+      <div class="kpi-val">${pct(pl.costRatio)}</div>
+      <span class="kpi-badge ${costGood?'good':'bad'}">目標${state.settings.costTarget}%</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">FL比率</div>
+      <div class="kpi-val">${pct(pl.flRatio)}</div>
+      <span class="kpi-badge ${flGood?'good':'bad'}">目標${state.settings.flTarget}%</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">営業利益率</div>
+      <div class="kpi-val">${pct(pl.opMargin)}</div>
+      <span class="kpi-badge ${opGood?'good':'bad'}">目安10%</span>
+    </div>
+  `;
+
+  // Trend chart: last up to 12 months (based on data present)
+  const months = allMonthsWithData();
+  const trendMonths = months.length<=12 ? months : trailingMonths(state.selectedMonth,12).filter((m,i,arr)=>arr.indexOf(m)===i);
+  const finalMonths = months.length<=12 ? months : trendMonths;
+  const trendData = finalMonths.map(m=>computePL(txForMonth(m)));
+
+  if(charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(document.getElementById('trendChart'), {
+    type:'line',
+    data:{
+      labels: finalMonths.map(m=>monthLabelOf(m).replace('年','/').replace('月','')),
+      datasets:[
+        {label:'売上高', data: trendData.map(d=>d.revenue), borderColor:'#C9A24E', backgroundColor:'#C9A24E', tension:.3},
+        {label:'粗利', data: trendData.map(d=>d.grossProfit), borderColor:'#7591AD', backgroundColor:'#7591AD', tension:.3},
+        {label:'営業利益', data: trendData.map(d=>d.opProfit), borderColor:'#F0D48A', backgroundColor:'#F0D48A', tension:.3},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom', labels:{font:{size:10}, color:'#C9BCA0'}}},
+      scales:{
+        y:{ ticks:{ callback:(v)=>Number(v).toLocaleString('ja-JP'), font:{size:9}, color:'#8C8168' }, grid:{color:'rgba(237,227,200,.08)'} },
+        x:{ ticks:{font:{size:9}, color:'#8C8168'}, grid:{color:'rgba(237,227,200,.05)'} }
+      }
+    }
+  });
+
+  if(charts.ratio) charts.ratio.destroy();
+  charts.ratio = new Chart(document.getElementById('ratioChart'), {
+    type:'line',
+    data:{
+      labels: finalMonths.map(m=>monthLabelOf(m).replace('年','/').replace('月','')),
+      datasets:[
+        {label:'原価率', data: trendData.map(d=>d.costRatio), borderColor:'#B4402A', backgroundColor:'#B4402A', tension:.3},
+        {label:'FL比率', data: trendData.map(d=>d.flRatio), borderColor:'#7591AD', backgroundColor:'#7591AD', tension:.3},
+        {label:'原価率目標', data: finalMonths.map(()=>state.settings.costTarget), borderColor:'#B4402A', borderDash:[4,4], pointRadius:0, borderWidth:1},
+        {label:'FL比率目標', data: finalMonths.map(()=>state.settings.flTarget), borderColor:'#7591AD', borderDash:[4,4], pointRadius:0, borderWidth:1},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{position:'bottom', labels:{font:{size:10}, color:'#C9BCA0'}}},
+      scales:{
+        y:{ ticks:{ callback:(v)=>v+'%', font:{size:9}, color:'#8C8168' }, grid:{color:'rgba(237,227,200,.08)'} },
+        x:{ ticks:{font:{size:9}, color:'#8C8168'}, grid:{color:'rgba(237,227,200,.05)'} }
+      }
+    }
+  });
+
+  // Breakdown doughnut (this month's cogs + expense by category)
+  const costTx = monthTx.filter(t=>t.group!=='revenue');
+  const byCat = {};
+  costTx.forEach(t=>{
+    const k = t.group+':'+t.category;
+    byCat[k] = (byCat[k]||0) + Number(t.amount||0);
+  });
+  const entries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const totalCost = entries.reduce((a,e)=>a+e[1],0);
+
+  if(charts.breakdown) charts.breakdown.destroy();
+  if(entries.length===0){
+    document.getElementById('breakdownChart').style.display='none';
+    document.getElementById('breakdownList').innerHTML = `<div class="empty-state" style="margin-top:0;">この月の原価・経費の記録がありません</div>`;
+  }else{
+    document.getElementById('breakdownChart').style.display='';
+    charts.breakdown = new Chart(document.getElementById('breakdownChart'), {
+      type:'doughnut',
+      data:{
+        labels: entries.map(([k])=>{ const [g,c]=k.split(':'); return catInfo(g,c).label; }),
+        datasets:[{ data: entries.map(e=>e[1]), backgroundColor: entries.map((_,i)=>BD_PALETTE[i%BD_PALETTE.length]), borderColor:'#231D12', borderWidth:2 }]
+      },
+      options:{ responsive:true, plugins:{ legend:{display:false} } }
+    });
+    document.getElementById('breakdownList').innerHTML = entries.map(([k,amt],i)=>{
+      const [g,c] = k.split(':');
+      const info = catInfo(g,c);
+      const p = totalCost>0 ? (amt/totalCost*100) : 0;
+      return `
+        <div class="bd-row">
+          <span class="bd-dot" style="background:${BD_PALETTE[i%BD_PALETTE.length]}"></span>
+          <span class="bd-label">${info.icon} ${info.label}</span>
+          <span class="bd-amt">${yen(amt)}</span>
+          <span class="bd-pct">${pct(p)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+/* ================= Tab switching ================= */
+function switchTab(tab){
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='list') renderListTab();
+  if(tab==='analysis') renderAnalysisTab();
+}
+
+/* ================= Init ================= */
+async function init(){
+  state.selectedMonth = monthKey(todayStr());
+  await loadData();
+  renderMonthSwitcher();
+  initInputTab();
+  setInputGroup('revenue');
+
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>switchTab(btn.dataset.tab));
+  });
+  document.getElementById('prevMonth').addEventListener('click', ()=>{
+    state.selectedMonth = shiftMonth(state.selectedMonth,-1);
+    renderMonthSwitcher();
+    if(state.activeTab==='list') renderListTab();
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  });
+  document.getElementById('nextMonth').addEventListener('click', ()=>{
+    state.selectedMonth = shiftMonth(state.selectedMonth,1);
+    renderMonthSwitcher();
+    if(state.activeTab==='list') renderListTab();
+    if(state.activeTab==='analysis') renderAnalysisTab();
+  });
+  document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
+}
+init();
+})();
+</script>
+</body>
+</html>
